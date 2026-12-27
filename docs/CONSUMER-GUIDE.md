@@ -364,6 +364,36 @@ client it is serving takes a different argv under each, so it declares
 rename it, since the definition's name is the name the server is
 addressed by.
 
+An agent's `model:` names one of Claude's models, so it is not written for
+Codex. The subagent inherits the session's model, and the render says so
+for each agent that names one; `extensions.codex.model` pins a Codex model
+instead.
+
+Codex expands no `${VAR}` in an MCP server. The adapter translates these
+forms, and no other:
+
+| In the definition | In `.codex/config.toml` |
+|---|---|
+| `env` entry `NAME: ${NAME}` | `env_vars = ['NAME']` |
+| header `X: ${VAR}` | `env_http_headers = { X = 'VAR' }` |
+| header `Authorization: Bearer ${VAR}` | `bearer_token_env_var = 'VAR'` |
+
+A server with a reference anywhere else in `command`, `args`, `env`, `url`
+or `headers`, `${VAR:-default}` included, is left out, and the render names
+it and the field. `extensions.codex` gives such a server a form Codex takes:
+`args` and `url` replace the canonical ones, a name in `env_vars` replaces
+the `env` entry of that name, and `bearer_token_env_var` replaces an
+`Authorization` header. The catalog's two do it this way:
+
+- **Context7** reads `CONTEXT7_KEY` on Claude and `CONTEXT7_API_KEY` on
+  Codex. Export both to use one key on both.
+- **Penpot** reads `PENPOT_MCP_URL` on Claude. On Codex it is the local
+  server, `http://localhost:4401/mcp`. A remote Penpot's URL carries your
+  MCP key, so add it to `~/.codex/config.toml` under another server name,
+  where it is not committed. Don't do this if you render with `--scope
+  user`: agtk then owns `mcp_servers` in that file, and the next render
+  drops a server you added by hand.
+
 Three things to know before opting into `codex`:
 
 - **`AGENTS.md` becomes agtk's file.** It is rewritten from your
