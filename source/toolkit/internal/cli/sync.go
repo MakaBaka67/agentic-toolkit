@@ -83,7 +83,7 @@ func runSync(env *Env, cacheRoot, scopeFlag string, dryRun, force bool) error {
 		if err != nil {
 			return err
 		}
-		if err := writeLockfile(lockPath, data); err != nil {
+		if err := writeProjectFile(lockPath, data); err != nil {
 			return err
 		}
 	}

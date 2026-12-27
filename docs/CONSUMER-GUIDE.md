@@ -430,9 +430,26 @@ existing link that leads outside, such as `.claude/skills` into a dotfiles repos
 link and render again. A bundle that carries a `.git` directory is refused; remove the folder from
 the definition. A sidecar entry that climbs out of its root with `..` fails until it is deleted.
 
-`--scope user` is exempt from the check: only you can place a link in your home directory, so a
-directory you link elsewhere is followed. A link at a rendered file's own name is still replaced by a
-regular file, so link the directory rather than the file.
+What `agtk` reads from the project to resolve it (the context file, local definitions and local
+stacks, `--with` ones included) may be a relative link to a regular file inside the project and
+outside any `.git` directory. An absolute link, one that leaves the project (for a `--with` stack,
+the directory holding its `.agentic-toolkit/`, or else its own) and a directory that `agtk` scans and
+that is a link, or lies under one, fail the command, even when the directory stays inside the
+project.
+
+A link that agtk would otherwise pass over fails the command too: one whose target does not exist,
+and a skill, agent or command group that is a link to a directory.
+
+The entry manifest, the lockfile and the review manifest may be a
+link, or sit under one, as long as it leads to a place inside the project (for a lockfile under
+`--source`, the apply directory) and outside any `.git` directory. Otherwise every command that uses
+the file fails before it reads or writes it. A path you give with `--config` or `--with` has to stay
+inside the working directory or, when it is elsewhere, inside the git repository it is written in.
+Outside any repository it is yours to choose, links included.
+
+`--scope user` is exempt from the check on rendered paths: only you can place a link in your home
+directory, so a directory you link elsewhere is followed. A link at a rendered file's own name is
+still replaced by a regular file, so link the directory rather than the file.
 
 ## A custom review manifest
 

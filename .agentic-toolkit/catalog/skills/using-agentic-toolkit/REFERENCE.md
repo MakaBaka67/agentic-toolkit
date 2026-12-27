@@ -507,6 +507,13 @@ repository say, remove the link and render again. A sidecar entry that climbs ou
 `..` fails the same way until it is deleted. `--scope user` is exempt: it follows a
 directory you link elsewhere, and still replaces a link at a rendered file's own name.
 
+The context file, local definitions and local stacks may be relative links to a regular file inside
+the project and outside `.git`; an absolute link, one that leaves it and a linked scanned directory
+fail the command, as do a dangling link and a skill, agent or command group that is a link to a
+directory. A linked lockfile or manifest is read and written only when it leads inside the project
+(for a lockfile under `--source`, the apply directory) and outside `.git`. A `--config` or `--with`
+path elsewhere has to stay in the git repository it is written in.
+
 **`CLAUDE.md` has a managed region.** `agtk` owns only what sits between
 `<!-- BEGIN AGTK MANAGED -->` and `<!-- END AGTK MANAGED -->`; content outside the markers
 survives verbatim, and a hand-edit inside them is overwritten by the next render with no warning.
