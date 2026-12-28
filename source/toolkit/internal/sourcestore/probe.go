@@ -70,7 +70,7 @@ func (p *Prober) ListRefs(url string) (RemoteRefs, error) {
 // the remote advertises no symbolic HEAD, which leaves no branch to name.
 func (p *Prober) DefaultBranch(url string) (string, error) {
 	repoURL, _ := splitURL(url)
-	_, branch, err := gitResolveRef(repoURL, "")
+	_, branch, _, err := gitResolveRef(repoURL, "")
 	if err != nil {
 		return "", fmt.Errorf("resolve default branch of %s: %w", repoURL, err)
 	}
@@ -400,6 +400,17 @@ func readBranchCandidate(dir, local, locked string, cutoff time.Time, c *BranchC
 	}
 	c.SHA, c.Committed = sha, date
 	return true, nil
+}
+
+// DateCommit returns the committer date of the commit sha of url, fetching it
+// into the cache when it is not there yet.
+func (p *Prober) DateCommit(url, sha string) (time.Time, error) {
+	if _, err := p.Fetch(url, sha, sha); err != nil {
+		return time.Time{}, err
+	}
+	repoURL, _ := splitURL(url)
+	_, date, err := commitAndDate(p.cache.shaDir(repoURL, sha), sha)
+	return date, err
 }
 
 // Fetch returns the tree of sha in url, fetching it into the cache when it
