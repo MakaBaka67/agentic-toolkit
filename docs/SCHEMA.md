@@ -151,8 +151,8 @@ An agent is a named subagent the parent agent can delegate to. Canonical fields 
 | `model` | `string` | no | Codex model id for this subagent. Omit to inherit the session's model. |
 | `model_reasoning_effort` | `string` | no | Codex reasoning-effort override for this subagent. |
 | `sandbox_mode` | `string` | no | Codex sandbox mode override for this subagent. |
-| `mcp_servers` | `[]string` | no | Names of mcp definitions this subagent is granted, by (category, name). |
-| `skills_config` | `map[string]` | no | Codex skills.config fragment scoped to this subagent. |
+| `mcp_servers` | `[]string` | no | Names of mcp definitions this subagent is granted, by (category, name). A name with no server rendered for Codex is left out and reported. |
+| `skills_config` | `[]map[string]` | no | Codex skills.config entries scoped to this subagent, each naming a skill by name or path and setting enabled. |
 
 ### `extensions.cursor` (CursorAgentExt)
 
@@ -379,7 +379,7 @@ An MCP server definition declares one Model Context Protocol server. Canonical t
 | `approval_mode` | `string` | no | Default tool-approval behaviour for this server, rendered as Codex's default_tools_approval_mode (Codex-specific). |
 | `startup_timeout_sec` | `int` | no | Seconds to wait for the server to start (Codex-specific). |
 | `required` | `bool` | no | If true, Codex refuses to start without this server (Codex-specific). |
-| `bearer_token_env_var` | `string` | no | Env var holding a bearer token for this server (Codex-specific). Replaces a canonical Authorization header. |
+| `bearer_token_env_var` | `string` | no | Env var holding a bearer token for this server (Codex-specific). Streamable http only. Replaces a canonical Authorization header. |
 
 ### `extensions.opencode` (OpenCodeMCPExt)
 

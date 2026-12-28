@@ -266,11 +266,11 @@ type OpenCodeAgentExt struct {
 // Codex-only lives here, the model included, since canonical Model names
 // Claude's models.
 type CodexAgentExt struct {
-	Model                string         `yaml:"model,omitempty"                  agtkdoc:"Codex model id for this subagent. Omit to inherit the session's model."`
-	ModelReasoningEffort string         `yaml:"model_reasoning_effort,omitempty" agtkdoc:"Codex reasoning-effort override for this subagent."`
-	SandboxMode          string         `yaml:"sandbox_mode,omitempty"           agtkdoc:"Codex sandbox mode override for this subagent."`
-	MCPServers           []string       `yaml:"mcp_servers,omitempty"            agtkdoc:"Names of mcp definitions this subagent is granted, by (category, name)."`
-	SkillsConfig         map[string]any `yaml:"skills_config,omitempty"          agtkdoc:"Codex skills.config fragment scoped to this subagent."`
+	Model                string           `yaml:"model,omitempty"                  agtkdoc:"Codex model id for this subagent. Omit to inherit the session's model."`
+	ModelReasoningEffort string           `yaml:"model_reasoning_effort,omitempty" agtkdoc:"Codex reasoning-effort override for this subagent."`
+	SandboxMode          string           `yaml:"sandbox_mode,omitempty"           agtkdoc:"Codex sandbox mode override for this subagent."`
+	MCPServers           []string         `yaml:"mcp_servers,omitempty"            agtkdoc:"Names of mcp definitions this subagent is granted, by (category, name). A name with no server rendered for Codex is left out and reported."`
+	SkillsConfig         []map[string]any `yaml:"skills_config,omitempty"          agtkdoc:"Codex skills.config entries scoped to this subagent, each naming a skill by name or path and setting enabled."`
 }
 
 func (a *Agent) GetCommon() *Common { return &a.Common }
@@ -445,7 +445,7 @@ type CodexMCPExt struct {
 	ApprovalMode      string   `yaml:"approval_mode,omitempty"        agtkdoc:"Default tool-approval behaviour for this server, rendered as Codex's default_tools_approval_mode (Codex-specific)."`
 	StartupTimeoutSec int      `yaml:"startup_timeout_sec,omitempty"  agtkdoc:"Seconds to wait for the server to start (Codex-specific)."`
 	Required          bool     `yaml:"required,omitempty"             agtkdoc:"If true, Codex refuses to start without this server (Codex-specific)."`
-	BearerTokenEnvVar string   `yaml:"bearer_token_env_var,omitempty" agtkdoc:"Env var holding a bearer token for this server (Codex-specific). Replaces a canonical Authorization header."`
+	BearerTokenEnvVar string   `yaml:"bearer_token_env_var,omitempty" agtkdoc:"Env var holding a bearer token for this server (Codex-specific). Streamable http only. Replaces a canonical Authorization header."`
 }
 
 func (m *MCPServer) GetCommon() *Common { return &m.Common }

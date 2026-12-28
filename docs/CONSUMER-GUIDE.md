@@ -292,7 +292,10 @@ Other commands:
 
 - `agtk plan` — preview what will render without touching disk.
 - `agtk status` — drift report between config / lockfile / cache /
-  rendered state. Exits non-zero on any drift.
+  rendered state. Exits non-zero on any drift. Rendered state covers the
+  files each platform's sidecar records, on both platforms; a Codex line
+  opens with `codex:`. The managed keys of `.claude/settings.json` and
+  `.codex/config.toml` are not compared.
 - `agtk lock --frozen` — fail in CI if the lockfile would change.
 
 Re-run `agtk lock` (or `agtk sync`) whenever you change the entry manifest,
@@ -356,6 +359,11 @@ Under `--scope user` the same layouts are written beneath your home
 directory, with one exception: `mcp:` renders nothing for `claude`,
 because Claude Code keeps user-scoped MCP servers in `~/.claude.json`
 under a per-project map rather than in a `.mcp.json` of its own.
+For `codex`, the instruction file is `~/.codex/AGENTS.md`, where Codex
+reads a user's instructions, and its rule links are absolute paths. A
+`~/.codex/AGENTS.md` you wrote yourself makes the render refuse until you
+pass `--force`; move what you want to keep into an `instruction` first.
+`$CODEX_HOME` is not read: the render writes under `~/.codex`.
 
 Where a definition is *almost* portable, an extension block carries the
 difference rather than a second definition. An MCP server told which
@@ -367,7 +375,23 @@ addressed by.
 An agent's `model:` names one of Claude's models, so it is not written for
 Codex. The subagent inherits the session's model, and the render says so
 for each agent that names one; `extensions.codex.model` pins a Codex model
-instead.
+instead. An agent's `extensions.codex.mcp_servers` names `mcp`
+definitions, and each is written into the agent's file as `.codex/config.toml`
+holds it: a name with no server rendered for Codex, because nothing has it, it
+is narrowed to another platform or Codex cannot take it, is left out and
+reported. `extensions.codex.skills_config` is a
+list, written as `[[skills.config]]`.
+
+Some of what Claude renders has no Codex form. An agent's `tools:` does
+not restrict the Codex subagent, and the files beside its `AGENT.md` are
+not written; the render reports each on its own line, the first only while
+`extensions.codex.sandbox_mode` is unset.
+
+A converted command, and a skill with
+`extensions.claude.disable_model_invocation`, gets an `agents/openai.yaml`
+that keeps Codex from offering it to the model, and opens with a line
+telling the model to run it only when asked. A skill that ships its own
+`agents/openai.yaml` keeps that one, and the render says so.
 
 Codex expands no `${VAR}` in an MCP server. The adapter translates these
 forms, and no other:
@@ -393,6 +417,9 @@ the `env` entry of that name, and `bearer_token_env_var` replaces an
   where it is not committed. Don't do this if you render with `--scope
   user`: agtk then owns `mcp_servers` in that file, and the next render
   drops a server you added by hand.
+
+Codex takes `extensions.codex.bearer_token_env_var` on a streamable http
+server only; on a stdio server the render leaves it out and says so.
 
 Three things to know before opting into `codex`:
 
@@ -451,8 +478,7 @@ file (an untracked one needs `--force`). Every path a project render reads, writ
 (rendered files, `settings.json`, `.mcp.json`, `CLAUDE.md`, `.codex/config.toml`, the
 `.agtk-manifest.json` sidecars and every file they record) has to stay inside the project and out of
 any `.git` directory once its links are followed, since a repository can commit a link. Otherwise
-that platform's render writes nothing and `agtk status` reports the refusal; for Codex, status reads
-only the sidecar, so it reports only that path.
+that platform's render writes nothing and `agtk status` reports the refusal.
 
 Links that stay inside the project work: `CLAUDE.md -> AGENTS.md`,
 `.claude/skills -> ../.agents/skills`, `.claude` as a link to another folder of the project. For an

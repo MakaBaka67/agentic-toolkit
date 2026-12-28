@@ -481,6 +481,12 @@ different refs are ambiguous and refused rather than guessed at.
 
 **An agent's `model:` is not written for `codex`**, since it names Claude's models: the subagent
 inherits the session's model and the render says so. `extensions.codex.model` pins a Codex one.
+An agent's `extensions.codex.mcp_servers` names `mcp` definitions (one with no
+server rendered for Codex is left out and reported), and `skills_config` is a list, written as
+`[[skills.config]]`.
+On `codex` an agent's `tools:` restricts nothing and the files beside its `AGENT.md` are not written
+(the render reports both, the first only without `extensions.codex.sandbox_mode`). A skill with
+`disable_model_invocation` and a converted command get an `agents/openai.yaml` that hides them from the model.
 
 **Codex expands no `${VAR}` in an MCP server.** The adapter translates an `env` entry
 `NAME: ${NAME}`, a header that is exactly `${VAR}` and `Authorization: Bearer ${VAR}`. A server
@@ -488,6 +494,8 @@ with a reference anywhere else is left out and named by the render; give it a fo
 `extensions.codex` `args`, `url`, `env_vars` (replaces the `env` entries it names) or
 `bearer_token_env_var` (replaces `Authorization`). Context7 reads `CONTEXT7_KEY` on Claude and
 `CONTEXT7_API_KEY` on Codex.
+`extensions.codex.bearer_token_env_var` is written for a streamable http server only; on stdio the
+render leaves it out and says so.
 
 **On the `codex` platform only, a skill and a command sharing a name collide.** Both resolve to
 `.agents/skills/<name>/SKILL.md`; the skill wins and the command is dropped from the Codex
@@ -504,14 +512,15 @@ render refuses on all of them.
 
 The sidecar also lists the files rendered executable. A render rewrites a file when its content, or
 the execute bit of its source, differs from that record; it does not read the mode on disk, so
-`agtk status` does not notice a manual `chmod`. A rendered file is replaced, never written through:
+`agtk status` does not notice a manual `chmod`. Status compares the recorded files of both
+platforms (a Codex line opens with `codex:`), not the managed keys of `settings.json` or
+`config.toml`. A rendered file is replaced, never written through:
 a symbolic link at its name becomes a regular file (an untracked one needs `--force`).
 
 Every path a project render reads, writes or removes (rendered files, `settings.json`,
 `.mcp.json`, `CLAUDE.md`, `.codex/config.toml`, the sidecars and every file they record) has to
 stay inside the project and out of any `.git` directory once its links are followed. Otherwise that
-platform's render writes nothing and `agtk status` reports the refusal (for Codex, status reads
-only the sidecar, so it reports only that path). Links that stay inside the project work, such as
+platform's render writes nothing and `agtk status` reports the refusal. Links that stay inside the project work, such as
 `CLAUDE.md -> AGENTS.md`. For an existing link that leaves it, `.claude/skills` into a dotfiles
 repository say, remove the link and render again. A sidecar entry that climbs out of its root with
 `..` fails the same way until it is deleted. `--scope user` is exempt: it follows a
@@ -530,7 +539,8 @@ survives verbatim, and a hand-edit inside them is overwritten by the next render
 A `CLAUDE.md` with no markers gets the block appended; a missing one is created with just the
 block. To change what is inside the region, change an instruction definition. Under the `codex`
 platform `AGENTS.md` is `agtk`'s file outright, regenerated from `instructions:` plus an index of
-`rules:` on every render.
+`rules:` on every render. Under `--scope user` it is `~/.codex/AGENTS.md`, with absolute rule
+links (`$CODEX_HOME` is not read).
 
 **Before your first render, move existing MCP servers, hooks and permissions into definitions,
 or the render replaces them.** In `.claude/settings.json`, `.mcp.json` and `.codex/config.toml`,
