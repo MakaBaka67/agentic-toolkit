@@ -14,6 +14,11 @@ repository also publishes the definitions other repositories render, so what mer
 
 One command listens on a network, and only on loopback: the usage collector (`internal/collector`).
 
+`agtk monitor init` edits Claude Code's user settings file, on request only
+(`internal/monitor/telemetry.go`). It turns on the telemetry by which every session of the machine
+sends its events to the collector's loopback port. They carry the account's email and tool inputs, the
+full text of commands and any token written inline included.
+
 ## What we protect
 
 1. The review App's private key, and the installation tokens it mints: they can write to every
@@ -113,6 +118,7 @@ address, a name or another contact detail as an ID is the caller's error.
 | Once added, a dependency is trusted in every job, its install scripts included, even where a job publishes or signs | adding a dependency means vetting it | it was vetted when it was added |
 | Whoever can dispatch the relay can post any review as the App | they could already merge the change (ADR 0020) | the relay's collaborators are exactly the trusted reviewers |
 | The collector does not authenticate its callers, so any of them can relabel a session's rows with another prompt or skill | the machine has one user (ADR 0058) | it listens on loopback only |
+| With telemetry on, a program that holds the collector's port in its place receives every session's events: the account's email and tool inputs, the full text of commands and any token written inline included | the machine has one user; a foreign listener is reported only when `agtk monitor start` is run, since `agtk monitor init` does not check the port | the endpoint `agtk monitor init` writes is on loopback, and Claude Code is 2.1.217 or newer: an older one can send the events through a configured HTTP proxy |
 | A Codex run can read the ingest token file, because Codex has no per-tool deny list | the token only writes usage rows and can be revoked | the token gains no other power |
 | Hostile project settings can send usage rows to another host | whoever sets the environment can already replace `PATH` (ADR 0042) | no token of the user's goes with them |
 | A cloud session can read the commit-signing key it was given | signing needs it there (ADR 0027) | the key only signs, and authenticates nowhere |

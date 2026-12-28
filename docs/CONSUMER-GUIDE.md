@@ -1335,6 +1335,106 @@ on the machine can post to it.
   nothing, and each export is forwarded before the Collector replies, except the held rows of a
   session waiting for its parent.
 
+#### Turning telemetry on
+
+`agtk monitor init` makes every Claude Code session started afterwards on the machine or container
+send its log events to the Collector. Run it after `agtk sync` and before Claude starts, as
+`agtk sync && agtk monitor init` in a shell, a cloud setup script or a CI job. A session already
+running keeps its old settings. The command needs no ingest token and no Collector, and starts
+neither.
+
+It needs **Claude Code 2.1.217 or newer**. With an older version, the logs, the full text of commands
+and any token written inline included, can go through a configured proxy, and OTLP headers an
+administrator sets in Claude Code's managed settings can go to the Collector's port with the logs.
+`agtk` sees neither managed settings nor the proxy they set, so every run of the command reads
+`claude --version`, whether or not a proxy is set, and for an older version it writes nothing and
+exits 1. Update Claude Code to proceed.
+
+The version is that of the `claude` on `PATH`. When it cannot be read, as before Claude Code is
+installed, the command sets the variables, exits 0 and says in its output that the version was not
+checked. A different, older version run later is not covered.
+
+It sets six variables under `env` in Claude Code's user settings file, `settings.json` in the
+directory `CLAUDE_CONFIG_DIR` names, else in `~/.claude`:
+
+| Variable | Value |
+|---|---|
+| `CLAUDE_CODE_ENABLE_TELEMETRY` | `1` |
+| `OTEL_LOGS_EXPORTER` | `otlp` |
+| `OTEL_EXPORTER_OTLP_LOGS_PROTOCOL` | `http/json` |
+| `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` | `http://127.0.0.1:<usage.collector_port>/v1/logs` |
+| `OTEL_LOGS_EXPORT_INTERVAL` | `1000` |
+| `OTEL_LOG_TOOL_DETAILS` | `1` |
+
+The settings are the user's, so telemetry is on for every repository; the Collector still forwards
+only registered sessions. With no Collector listening, sessions work as usual and their events are
+lost.
+
+- **After a port change**, run it again: the endpoint holds the port.
+- **A user-scope render** of a setting with `env` removes these variables until `agtk monitor init`
+  runs again.
+- **To turn telemetry off**, delete the six variables from the file's `env`.
+- **Logs that already go off the machine**, or to any other address than the one below, are left
+  alone. When `OTEL_LOGS_EXPORTER`,
+  `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` or `OTEL_EXPORTER_OTLP_LOGS_PROTOCOL` is set, in the file's
+  `env` or in the command's environment, and the logs endpoint of that same source is not
+  `http://127.0.0.1:<any port>/v1/logs`, the command writes nothing and exits 1. It names the
+  variable and where it is set, never its value. An empty value counts as unset. Managed settings are
+  not read. They outrank these variables, and a logs destination they set receives the tool details
+  too.
+- **OTLP headers** stop the command. When `OTEL_EXPORTER_OTLP_HEADERS` or
+  `OTEL_EXPORTER_OTLP_LOGS_HEADERS` is set, in the file's `env` or in the command's environment, the
+  headers, which often hold a vendor's key, would be sent to the Collector's port with the logs. The
+  command writes nothing and exits 1, naming the variable and where it is set, never its value. An
+  empty value counts as unset. The same holds for the `otelHeadersHelper` setting, a script whose
+  output Claude Code adds as headers; it is read from the user settings file only, and `null` or
+  `""` counts as unset. If you set OTLP headers for your own export, you cannot use
+  `agtk monitor init` until you remove them.
+- **Tool details switched off** stay off. When `OTEL_LOG_TOOL_DETAILS`, the file's value or else the
+  environment's, is set to something other than `1`, `true`, `yes` or `on` (any case), the command
+  writes nothing and exits 1. It names the variable and where it is set, never its value. An empty
+  value counts as unset. Remove the variable or set it to `1` to proceed.
+- **Traces you already export** stop the command until you opt in. When neither the file's `env` nor
+  the environment sets `OTEL_LOG_TOOL_DETAILS`, and `OTEL_TRACES_EXPORTER`, the file's value or else
+  the environment's, is set to something other than `none` (any case), turning tool details on would
+  add tool inputs, such as command text, to those traces. The command writes nothing and exits 1,
+  naming the variable and where it is set, never its value. An empty value counts as unset. Set
+  `OTEL_LOG_TOOL_DETAILS` to `1` to proceed.
+- **Detailed beta tracing you already have on** stops the command until you opt in. When neither
+  sets `OTEL_LOG_TOOL_DETAILS`, `ENABLE_BETA_TRACING_DETAILED` is `1`, `true`, `yes` or `on` (any
+  case) and `BETA_TRACING_ENDPOINT` is set, each the file's value or else the environment's, turning
+  tool details on would send tool inputs, such as command text, to that endpoint, even with
+  `OTEL_TRACES_EXPORTER=none`. The command writes nothing and exits 1, naming
+  `BETA_TRACING_ENDPOINT` and where it is set, never its value. Set `OTEL_LOG_TOOL_DETAILS` to `1`
+  to proceed.
+- **A loopback endpoint on another port** is not left alone. An
+  `http://127.0.0.1:<any port>/v1/logs` endpoint is replaced, with the exporter and protocol beside
+  it, even when it is an OpenTelemetry collector of your own, which then receives no more logs.
+- **Every replaced value is named.** Another value of any of the six in the file that is not refused
+  is replaced, and the output names the variable with the value it had, so it can be put back. When
+  the file has none and the environment holds another value, the file's overrides it and the output
+  names that too.
+- **Traces and metrics you export yourself** keep their destination, but once the command succeeds
+  telemetry is on for them.
+  `OTEL_LOG_TOOL_DETAILS=1` adds tool inputs to trace spans (the full text of Bash commands, any token
+  written inline included). In metrics it only puts real agent, skill, plugin and MCP names in place
+  of placeholders.
+- **Detailed beta tracing** sends logs to `BETA_TRACING_ENDPOINT` instead, tool inputs included, so
+  the Collector gets none and no usage is collected while it is active. Claude Code activates it when
+  `ENABLE_BETA_TRACING_DETAILED` is on and that endpoint is set.
+
+The output says on every run that telemetry is on for your own traces and metrics, that logs and
+traces carry tool inputs, and that detailed beta tracing moves the logs, which it still does when the
+command succeeds with beta tracing on because you set `OTEL_LOG_TOOL_DETAILS` to `1`. The command
+does not detect metrics exporters, so check those against your own setup.
+
+Every other setting keeps its value, and nothing is written when the six already hold theirs. A write
+sorts the keys and indents the file anew, so the first one can show as a whole-file diff where the
+file is under version control. A symlink stays one and an existing file keeps its mode; a new file is
+`0600`. The command prints one line on stdout and exits 0 when the variables are set, 1 when it
+refuses or fails (a file that is not a JSON object, an `env` that is not one, a symlink that points at
+nothing, a failed write) and 2 on a usage error.
+
 #### How a row gets its skill
 
 A row's `prompt_id` is the prompt its work belongs to, which can differ from the transcript's. A
