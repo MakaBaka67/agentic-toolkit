@@ -432,6 +432,41 @@ or job discarded after stop sets `usage.outbox_max_bytes` to `0`. `agtk usage lo
 running Collector, which keeps sending with the token it loaded until `agtk monitor stop`. The files `collector.pid`, `collector.log`, `collector.lock` and `monitor.lock` are in the usage state
 directory, `${XDG_STATE_HOME:-~/.local/state}/agentic-toolkit/usage`.
 
+When a session shows no data, run `agtk monitor status` first. It prints one fact a line (the
+Collector and its port, version and Outbox bound, the token's key id, state and expiry, the Outbox,
+sessions seen in the last 24 hours, the last forwards, and totals since the state directory was
+created of dropped, lost, rejected and ignored; a large ignored number is normal), then the problems
+and warnings with their next steps, and a one-line verdict. The last forwards shown are those of the
+running Collector's ingest token, or of this shell's when no Collector runs; forwards recorded without
+naming a token, as by an older Collector, are shown too. Problems: no Collector (`agtk monitor
+start`); the port held by another program, or a listener that does not identify itself in time
+(`usage.collector_port`); a Collector this usage state directory does not record, as when it was
+started under another `XDG_STATE_HOME` (run it from the shell whose state directory started that
+Collector, or set `usage.collector_port` to another port, then `agtk monitor start`; the sessions,
+held rows, last forwards and totals here are not judged); no token here and no Collector, a malformed token, a token file readable by
+others, not a regular file or one that cannot be opened, or a refused or revoked token (`agtk usage login`); an ingest service
+that cannot be reached or a wrong endpoint; a Collector sending with another token (`agtk monitor
+start`, with this token from the shell whose state directory started it when this one does not record it); and, in a shell with no token, a Collector whose last forward failed. A shell with no token is
+otherwise healthy while a Collector runs, and the output says the token was not checked. Warnings: a
+failed last forward while the token is accepted (rows held for this token are sent again once a forward succeeds, not those held for
+another, and rows exported at bound 0 are not sent again; if it keeps failing while a Collector runs, `agtk monitor stop`, then `agtk monitor
+start` from this shell, as the Collector keeps the proxy and CA settings of the shell that started it); rows held for another
+ingest token than the Collector's, or than this shell's when no Collector runs (only a Collector whose
+token has the same key id and endpoint sends them; otherwise they stay until the Outbox bound
+displaces them, or at bound 0, which displaces nothing, until such a Collector runs); a Claude Code
+session with no telemetry yet (`agtk monitor init`; normal before its first prompt); a session
+registered under another token (resume it or run `/clear`); an expiring token; dropped or lost rows;
+rows the ingest service rejected (not sent again; the reasons are in `rejected.log` in the usage state
+directory);
+events of unregistered sessions; an unreadable state file; a state file the Collector moved aside
+(`*.corrupt-<n>`: rows in a moved Outbox batch are not sent, agtk never deletes the file, and the
+warning stays until you do); a Collector of another version or Outbox
+bound. It takes no lock, changes and creates nothing, sends the token only to the endpoint it names, as
+an empty batch that stores nothing, within `usage.request_timeout`, and prints no token secret, email,
+account id or working directory. Exit 0: collection works, warnings or not. 1: the status could not be
+worked out (an unloadable `config.yaml` names its key). 2: usage error. 8: a problem, after the whole
+report.
+
 ## 3d. Retire a label
 
 `agtk backlog labels sync` creates and corrects the canonical `agtk:*` labels and deletes none. To
