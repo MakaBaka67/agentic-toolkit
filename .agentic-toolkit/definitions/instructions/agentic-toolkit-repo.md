@@ -24,8 +24,8 @@ before writing about any of those concepts. Terms there are precise and words li
 
 - **Build**: `make build` (writes `./bin/agtk`, stamped with `git describe`)
 - **Install**: `make install`
-- **Test**: `make test` (`go -C source/toolkit test ./...`)
-- **Single test / package**: `go -C source/toolkit test ./internal/cli/tests -run TestName`
+- **Test**: `make test` (`go -C source/toolkit test -count=1 ./...`)
+- **Single test / package**: `go -C source/toolkit test -count=1 ./internal/cli/tests -run TestName`
 - **Format**: `make fmt` (`gofmt -s -w source/toolkit`)
 - **Regenerate the schema docs**: `make generate` — `docs/SCHEMA.md` and
   `docs/CONFIG-SCHEMA.md` are generated from the structs and committed
@@ -115,6 +115,9 @@ the install fails:
   Collector, register the session and report prompts; opt-in, extended by no other stack), plus one stack
   per integration (`context7.yaml`, `serena.yaml`, `rtk.yaml`,
   `penpot.yaml`, `playwright.yaml`, `chrome-devtools.yaml`), and `web-development.yaml`, which extends the Penpot, Playwright and Chrome DevTools stacks and adds the hallmark and impeccable design skills
+- `.github/actions/changes/` — the composite action the `changes` job of `ci-build.yml` and
+  `ci-test.yml` runs: on a pull request, `affected.sh` turns off the Go or Worker jobs the paths
+  changed against the default branch cannot affect
 - `docs/THREAT_MODEL.md` and `docs/ARCHITECTURE.md` — this repo's own trust rules and module
   invariants; there is no `DESIGN.md`, since nothing here has a user interface
 - `docs/adr/` — architecture decision records; consult before changing something an ADR already
